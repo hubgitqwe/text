@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>小说记录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: clamp(10px, 4vw, 15px);
+        }
+        .container {
+            max-width: 100%;
+            width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 2);
+            padding: clamp(15px, 5vw, 20px);
+            position: relative;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: clamp(18px, 5vw, 20px);
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .search-toggle-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-appearance: none;
+        }
+        .search-popup-wrap {
+            width: 100%;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .search-popup-wrap.show {
+            display: block;
+        }
+        .search-input-wrap {
+            position: static;
+        }
+        .search-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            background: #f8f9ff;
+            -webkit-appearance: none;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .search-icon {
+            display: none;
+        }
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-bar h2 {
+            color: #333;
+            font-size: clamp(15px, 4vw, 16px);
+        }
+        .add-btn {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: clamp(14px, 3.5vw, 15px);
+            font-weight: 600;
+            cursor: pointer;
+            -webkit-appearance: none;
+            min-width: 80px;
+        }
+        .trash-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            -webkit-appearance: none;
+        }
+        .trash-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 11px;
+            padding: 3px 7px;
+            border-radius: 12px;
+            min-width: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .confirm-modal { z-index: 2200 !important; }
+        #clearTrashModal { z-index: 2300 !important; }
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            width: 95%;
+            max-width: 500px;
+            max-height: 92vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-header h3 {
+            color: #333;
+            font-size: clamp(18px, 4.5vw, 19px);
+        }
+        .close-btn {
+            background: #f5f5f5;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-appearance: none;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: clamp(14px, 3.5vw, 15px);
+        }
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            font-size: clamp(15px, 3.8vw, 16px);
+            font-family: inherit;
+            -webkit-appearance: none;
+        }
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 90px;
+            line-height: 1.6;
+        }
+        .resource-select-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .resource-input {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+        .resource-input input {
+            width: 100%;
+            padding: 14px 16px 14px 45px;
+        }
+        .resource-input-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 18px;
+        }
+        .file-select-btn-inline {
+            padding: 14px 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: clamp(13px, 3.2vw, 14px);
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            -webkit-appearance: none;
+            position: relative;
+            overflow: hidden;
+            min-width: 80px;
+        }
+        .file-select-btn-inline input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .file-selected-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: #f0f4ff;
+            border-radius: 12px;
+            margin-top: 10px;
+        }
+        .file-selected-name {
+            color: #667eea;
+            font-weight: 500;
+            font-size: clamp(13px, 3.2vw, 14px);
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .file-remove-btn {
+            background: #ffe4e4;
+            border: none;
+            color: #e86363;
+            cursor: pointer;
+            font-size: 16px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 10px;
+            -webkit-appearance: none;
+        }
+        .radio-group {
+            display: flex;
+            gap: clamp(15px, 8vw, 30px);
+            padding: 10px 0;
+        }
+        .radio-option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            flex: 1;
+            justify-content: center;
+        }
+        .radio-option input {
+            display: none;
+        }
+        .radio-option input:checked + .radio-text {
+            color: white;
+        }
+        .radio-option:has(input:checked) {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2);
+            border-color: transparent;
+        }
+        .radio-text {
+            font-size: clamp(15px, 3.8vw, 16px);
+            color: #555;
+        }
+        .form-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 25px;
+        }
+        .btn-cancel {
+            padding: 14px 26px;
+            background: #f0f0;
+            color: #666;
+            border: none;
+            border-radius: 12px;
+            font-size: clamp(14px, 3.5vw, 15px);
+            font-weight: 500;
+            cursor: pointer;
+            -webkit-appearance: none;
+        }
+        .btn-submit {
+            padding: 14px 26px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: clamp(14px, 3.5vw, 15px);
+            font-weight: 600;
+            cursor: pointer;
+            -webkit-appearance: none;
+        }
+        .novel-list {
+            display: flex;
+            flex-direction: column;
+            gap: clamp(12px, 4vw, 18px);
+        }
+        .novel-card {
+            background: #fafafa;
+            border-radius: 14px;
+            padding: clamp(12px, 3vw, 16px);
+            border: none;
+            box-shadow: none;
+        }
+        .novel-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: clamp(6px, 2vw, 8px);
+        }
+        .novel-name {
+            font-size: clamp(16px, 4vw, 18px);
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+            line-height: 1.4;
+            margin-right: 10px;
+        }
+        .novel-actions {
+            display: flex;
+            gap: clamp(8px, 2vw, 10px);
+            flex-shrink: 0;
+        }
+        .action-btn {
+            width: clamp(36px, 8vw, 40px);
+            height: clamp(36px, 8vw, 40px);
+            border: none;
+            border-radius: 50%;
+            font-size: clamp(15px, 3.5vw, 16px);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            -webkit-appearance: none;
+        }
+        .edit-btn {
+            background: #f0f4ff;
+            color: #5b7bdb;
+        }
+        .delete-btn {
+            background: #fef2f2;
+            color: #e86363;
+        }
+        .novel-resource {
+            margin-bottom: clamp(6px, 2vw, 8px);
+        }
+        .resource-link {
+            color: #667eea;
+            text-decoration: none;
+            font-size: clamp(14px, 3.5vw, 15px);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: clamp(4px, 1vw, 6px) 0;
+        }
+        .resource-link.local-file {
+            color: #764ba2;
+        }
+        .novel-desc {
+            color: #666;
+            font-size: clamp(13px, 3.2vw, 14px);
+            line-height: 1.7;
+            margin-bottom: clamp(6px, 2vw, 8px);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .novel-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: clamp(4px, 1.5vw, 5px) clamp(12px, 3.5vw, 14px);
+            border-radius: 14px;
+            font-size: clamp(12px, 3vw, 13px);
+            font-weight: 500;
+        }
+        .status-read {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status-reading {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .empty-state, .no-result {
+            text-align: center;
+            color: #999;
+            font-size: clamp(14px, 3.5vw, 15px);
+        }
+        .empty-state {
+            padding: clamp(40px, 15vw, 60px);
+        }
+        .no-result {
+            padding: clamp(40px, 12vw, 50px);
+        }
+        .confirm-box {
+            max-width: clamp(280px, 80vw, 350px);
+            text-align: center;
+            padding: clamp(25px, 8vw, 35px) clamp(15px, 5vw, 25px);
+        }
+        .confirm-box h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: clamp(17px, 4vw, 18px);
+        }
+        .confirm-box p {
+            color: #666;
+            margin-bottom: 25px;
+            font-size: clamp(14px, 3.5vw, 15px);
+            line-height: 1.6;
+        }
+        .confirm-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+        .btn-confirm {
+            padding: 12px 28px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: clamp(14px, 3.5vw, 15px);
+            font-weight: 500;
+            cursor: pointer;
+            -webkit-appearance: none;
+        }
+        .trash-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .clear-trash-btn {
+            padding: 8px 14px;
+            background: #ef4444;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .trash-list {
+            max-height: 400px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 4px 0;
+        }
+        .trash-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: clamp(12px, 3vw, 14px) 0;
+            border-bottom: 1px solid #eee;
+        }
+        .trash-item:last-child {
+            border-bottom: none;
+        }
+        .trash-item-info {
+            flex: 1;
+            margin-right: 12px;
+        }
+        .trash-item-name {
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: clamp(14px, 3.5vw, 15px);
+        }
+        .trash-item-time {
+            font-size: clamp(11px, 2.8vw, 12px);
+            color: #999;
+        }
+        .trash-btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .trash-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2);
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-appearance: none;
+        }
+        .trash-empty {
+            text-align: center;
+            padding: clamp(30px, 10vw, 40px) clamp(15px, 4vw, 20px);
+            color: #999;
+            font-size: clamp(14px, 3.5vw, 15px);
+        }
+        .reader-modal .modal-content {
+            max-width: 100%;
+            width: 100%;
+            height: 100vh;
+            max-height: 100vh;
+            border-radius: 0;
+            display: flex;
+            flex-direction: column;
+            padding: clamp(15px, 4vw, 20px);
+        }
+        .reader-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            flex-shrink: 0;
+        }
+        .reader-title {
+            font-size: clamp(16px, 4vw, 17px);
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-right: 10px;
+        }
+        .reader-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: clamp(12px, 3vw, 15px);
+            background: #fafafa;
+            border-radius: 12px;
+            line-height: 2.2;
+            font-size: clamp(16px, 4vw, 17px);
+            color: #333;
+            white-space: pre-wrap;
+            -webkit-overflow-scrolling: touch;
+        }
+        #appIframe {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <iframe id="appIframe"></iframe>
+    <div class="container">
+        <h1>小说记录</h1>
+        <div class="search-popup-wrap" id="searchPopup">
+            <div class="search-input-wrap">
+                <input type="text" class="search-input" id="searchInput" placeholder="搜索小说名称..." oninput="searchNovels()">
+            </div>
+        </div>
+        <div class="header-bar">
+            <h2>我的书架</h2>
+            <div class="header-right">
+                <button class="add-btn" onclick="openAddModal()">+ 添加</button>
+                <button class="search-toggle-btn" id="searchToggleBtn" onclick="toggleSearchPopup()" title="搜索">🔍</button>
+                <button class="trash-btn" id="trashBtn" onclick="openTrashModal()" title="回收站">
+                    ⟲
+                    <span class="trash-badge" id="trashBadge" style="display:none">0</span>
+                </button>
+            </div>
+        </div>
+        <div class="novel-list" id="recordsList">
+            <div class="empty-state">暂无记录，点击右上角「+ 添加」开始记录吧！</div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑弹窗 -->
+    <div id="formModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">添加小说</h3>
+                <button class="close-btn" onclick="checkAndClose()">&times;</button>
+            </div>
+            <form id="novelForm">
+                <input type="hidden" id="editIndex" value="-1">
+                <div class="form-group">
+                    <label for="novelName">小说名称</label>
+                    <input type="text" id="novelName" placeholder="请输入小说名称" required>
+                </div>
+                <div class="form-group">
+                    <label>资源 / 本地路径</label>
+                    <div class="resource-select-wrapper">
+                        <div class="resource-input">
+                            <span class="resource-input-icon">🔍</span>
+                            <input type="text" id="resource" placeholder="在线链接 或 本地路径（如 /sdcard/小说/xxx.txt）">
+                        </div>
+                    </div>
+                    <div style="margin-top:6px;font-size:11px;color:#aaa;">
+                        在线链接：直接填写 http 网址<br>
+                        本地路径：填写手机上的txt完整路径，如 /sdcard/小说/斗破苍穹.txt
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="description">小说简介（可选）</label>
+                    <textarea id="description" placeholder="请输入小说简介"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>观看状态</label>
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" name="status" value="read" checked>
+                            <span class="radio-text">已看</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="status" value="reading">
+                            <span class="radio-text">看了一半</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-footer">
+                    <button type="button" class="btn-cancel" onclick="checkAndClose()">取消</button>
+                    <button type="submit" class="btn-submit">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 未保存离开确认弹窗 -->
+    <div id="confirmModal" class="modal confirm-modal">
+        <div class="modal-content confirm-box">
+            <h3>确认离开</h3>
+            <p>您输入的内容尚未保存，确定要离开吗？</p>
+            <div class="confirm-buttons">
+                <button class="btn-cancel" onclick="closeConfirmModal()">继续编辑</button>
+                <button class="btn-confirm" onclick="forceCloseModal()">确定离开</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 清空回收站弹窗（仅清空保留确认） -->
+    <div id="clearTrashModal" class="modal confirm-modal">
+        <div class="modal-content confirm-box">
+            <h3>清空回收站</h3>
+            <p>回收站所有数据将永久清除，无法找回！</p>
+            <div class="confirm-buttons">
+                <button class="btn-cancel" onclick="closeClearTrashModal()">取消</button>
+                <button class="btn-confirm" onclick="clearAllTrash()">全部清空</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 回收站弹窗 -->
+    <div id="trashModal" class="modal">
+        <div class="modal-content">
+            <div class="trash-modal-header">
+                <h3>回收站</h3>
+                <div style="display:flex;gap:10px;align-items:center">
+                    <button class="clear-trash-btn" onclick="openClearTrashModal()">清空全部</button>
+                    <button class="close-btn" onclick="closeTrashModal()">&times;</button>
+                </div>
+            </div>
+            <div class="trash-list" id="trashList">
+                <div class="trash-empty">回收站为空</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 小说阅读弹窗 -->
+    <div id="readerModal" class="modal">
+        <div class="modal-content">
+            <div class="reader-header">
+                <div class="reader-title" id="readerTitle">小说阅读</div>
+                <button class="close-btn" onclick="closeReaderModal()">&times;</button>
+            </div>
+            <div class="reader-content" id="readerContent"></div>
+        </div>
+    </div>
+
+<script>
+    let records = JSON.parse(localStorage.getItem('novelRecords')) || [];
+    let trashRecords = JSON.parse(localStorage.getItem('trashRecords')) || [];
+    let formModified = false;
+
+    function toggleSearchPopup() {
+        const popup = document.getElementById('searchPopup');
+        popup.classList.toggle('show');
+        if (popup.classList.contains('show')) document.getElementById('searchInput').focus();
+    }
+    function searchNovels() {
+        const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+        renderRecords(keyword);
+    }
+    function updateTrashBadge() {
+        const badge = document.getElementById('trashBadge');
+        if (trashRecords.length > 0) {
+            badge.textContent = trashRecords.length;
+            badge.style.display = 'block';
+        } else badge.style.display = 'none';
+    }
+    document.querySelectorAll('#novelForm input, #novelForm textarea').forEach(input => {
+        input.addEventListener('input', () => formModified = true);
+    });
+    function openAddModal() {
+        document.getElementById('modalTitle').textContent = '添加小说';
+        document.getElementById('novelForm').reset();
+        formModified = false;
+        document.getElementById('formModal').classList.add('show');
+    }
+    function openEditModal(index) {
+        const r = records[index];
+        document.getElementById('modalTitle').textContent = '编辑小说';
+        document.getElementById('editIndex').value = index;
+        document.getElementById('novelName').value = r.name;
+        document.getElementById('resource').value = r.resource || '';
+        document.getElementById('description').value = r.description || '';
+        document.querySelector(`input[name="status"][value="${r.status}"]`).checked = true;
+        document.getElementById('formModal').classList.add('show');
+    }
+    function checkAndClose() {
+        if (formModified) {
+            document.getElementById('confirmModal').classList.add('show');
+        } else {
+            closeFormModal();
+        }
+    }
+    function closeFormModal() {
+        document.getElementById('formModal').classList.remove('show');
+        document.getElementById('novelForm').reset();
+        formModified = false;
+    }
+    function closeConfirmModal() {
+        document.getElementById('confirmModal').classList.remove('show');
+    }
+    function forceCloseModal() {
+        closeConfirmModal();
+        closeFormModal();
+    }
+
+    function directDeleteRecord(idx) {
+        const delItem = {...records[idx], deletedAt: new Date().toISOString()};
+        trashRecords.unshift(delItem);
+        localStorage.setItem('trashRecords', JSON.stringify(trashRecords));
+        records.splice(idx, 1);
+        localStorage.setItem('novelRecords', JSON.stringify(records));
+        renderRecords();
+        updateTrashBadge();
+    }
+
+    function confirmPerDelete(idx) {
+        trashRecords.splice(idx, 1);
+        localStorage.setItem('trashRecords', JSON.stringify(trashRecords));
+        renderTrashList();
+        updateTrashBadge();
+    }
+    function restoreRecord(idx) {
+        const item = trashRecords[idx];
+        delete item.deletedAt;
+        records.unshift(item);
+        localStorage.setItem('novelRecords', JSON.stringify(records));
+        trashRecords.splice(idx, 1);
+        localStorage.setItem('trashRecords', JSON.stringify(trashRecords));
+        renderRecords();
+        renderTrashList();
+        updateTrashBadge();
+    }
+    function openClearTrashModal() {
+        document.getElementById('clearTrashModal').classList.add('show');
+    }
+    function closeClearTrashModal() {
+        document.getElementById('clearTrashModal').classList.remove('show');
+    }
+    function clearAllTrash() {
+        trashRecords = [];
+        localStorage.setItem('trashRecords', JSON.stringify(trashRecords));
+        renderTrashList();
+        updateTrashBadge();
+        closeClearTrashModal();
+        closeTrashModal();
+    }
+    function openTrashModal() {
+        renderTrashList();
+        document.getElementById('trashModal').classList.add('show');
+    }
+    function closeTrashModal() {
+        document.getElementById('trashModal').classList.remove('show');
+    }
+    function renderTrashList() {
+        const box = document.getElementById('trashList');
+        if (trashRecords.length === 0) {
+            box.innerHTML = '<div class="trash-empty">回收站为空</div>';
+            return;
+        }
+        let html = '';
+        trashRecords.forEach((item, idx) => {
+            const delTime = new Date(item.deletedAt).toLocaleString('zh-CN');
+            html += `
+            <div class="trash-item">
+                <div class="trash-item-info">
+                    <div class="trash-item-name">${item.name}</div>
+                    <div class="trash-item-time">删除时间：${delTime}</div>
+                </div>
+                <div class="trash-btn-group">
+                    <button class="trash-icon-btn" onclick="restoreRecord(${idx})" title="恢复">⟲</button>
+                    <button class="trash-icon-btn" onclick="confirmPerDelete(${idx})" title="永久删除">✕</button>
+                </div>
+            </div>
+            `;
+        });
+        box.innerHTML = html;
+    }
+    function openNovelReader(index) {
+        const r = records[index];
+        if (!r.resource) return;
+        
+        const res = r.resource.trim();
+        
+        if (res.startsWith('http://') || res.startsWith('https://')) {
+            const qqScheme = 'mttbrowser://open?url=' + encodeURIComponent(res);
+            const iframe = document.getElementById('appIframe');
+            iframe.src = qqScheme;
+            setTimeout(() => {
+                if (!document.hidden) window.open(res, '_blank');
+            }, 2000);
+            return;
+        }
+        
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(res).then(() => {
+                alert('路径已复制：' + res + '\n\n请打开QQ浏览器，在地址栏粘贴打开');
+            });
+        } else {
+            prompt('请复制以下路径，到QQ浏览器地址栏粘贴打开：', res);
+        }
+    }
+    function escHtml(s) {
+        return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function closeReaderModal() {
+        document.getElementById('readerModal').classList.remove('show');
+    }
+    function renderRecords(keyword = '') {
+        const list = document.getElementById('recordsList');
+        let data = records;
+        if (keyword) data = records.filter(i=>i.name.toLowerCase().includes(keyword));
+        if (data.length === 0) {
+            list.innerHTML = keyword ? `<div class="no-result">未找到相关小说</div>` : `<div class="empty-state">暂无记录，点击右上角「+ 添加」开始记录吧！`;
+            return;
+        }
+        let html = '';
+        data.forEach((record, idx)=>{
+            let resHtml = '';
+            if (record.resource) {
+                if(record.resource.startsWith('http')){
+                    resHtml = `<a class="resource-link" onclick="openNovelReader(${idx})">🔗 打开链接</a>`;
+                } else {
+                    resHtml = `<a class="resource-link local-file" onclick="openNovelReader(${idx})">📂 ${escHtml(record.resource)}</a>`;
+                }
+            } else {
+                resHtml = `<span style="color:#999">无</span>`;
+            }
+            const statClass = record.status === 'read' ? 'status-read' : 'status-reading';
+            html += `
+            <div class="novel-card">
+                <div class="novel-card-header">
+                    <div class="novel-name">${record.name}</div>
+                    <div class="novel-actions">
+                        <button class="action-btn edit-btn" onclick="openEditModal(${idx})" title="编辑">✎</button>
+                        <button class="action-btn delete-btn" onclick="directDeleteRecord(${idx})" title="删除">✕</button>
+                    </div>
+                </div>
+                ${resHtml ? `<div class="novel-resource">${resHtml}</div>` : ''}
+                ${record.description ? `<div class="novel-desc">${record.description}</div>` : ''}
+                <div class="novel-footer">
+                    <span class="status-badge ${statClass}">${record.status==='read'?'已看':'看了一半'}</span>
+                </div>
+            </div>
+            `;
+        });
+        list.innerHTML = html;
+    }
+    document.getElementById('novelForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const editIdx = parseInt(document.getElementById('editIndex').value);
+        const obj = {
+            name: document.getElementById('novelName').value,
+            resource: document.getElementById('resource').value,
+            description: document.getElementById('description').value,
+            status: document.querySelector('input[name="status"]:checked').value,
+            createdAt: editIdx >= 0 ? records[editIdx].createdAt : new Date().toISOString()
+        };
+        if (editIdx >= 0) {
+            records[editIdx] = obj;
+        } else {
+            records.unshift(obj);
+        }
+        localStorage.setItem('novelRecords', JSON.stringify(records));
+        closeFormModal();
+        renderRecords();
+    });
+    renderRecords();
+    updateTrashBadge();
+</script>
+</body>
+</html>
